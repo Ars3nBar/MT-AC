@@ -1,3 +1,12 @@
+/*
+ *    __  __ _        _____ _                
+ *   |  \/  (_)_ __  |_   _(_)_ __ ___   ___ 
+ *   | |\/| | | '__|   | | | | '_ ` _ \ / _ \
+ *   | |  | | | |      | | | | | | | | |  __/
+ *   |_|  |_|_|_|      |_| |_|_| |_| |_|\___|
+ *                                           
+ *   Project: Mir Time | Author: Ars3nBar | MT-AC v4.0 NEURAL AI
+ */
 package ru.mirtime.ac;
 
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -78,7 +87,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         }
         Bukkit.getPluginManager().registerEvents(this, this);
 
-        // 1. Секундный нейро-анализ CPS, энтропии кликов и пакетов
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -94,7 +102,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
                         continue;
                     }
 
-                    // Анализ CPS и равномерности интервалов (AI Entropy)
                     if (getConfig().getBoolean("checks.autoclicker.enabled", true)) {
                         int cps = np.clickTimestamps.size();
                         if (cps > maxCps) {
@@ -108,7 +115,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
                     }
                     np.clickTimestamps.clear();
 
-                    // Анализ Timer
                     if (np.packetsThisSec > 28) {
                         feedNeural(p, "Timer", "Аномалия тиков: " + np.packetsThisSec + " пак/с", 15, true);
                     }
@@ -117,7 +123,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }.runTaskTimer(this, 20L, 20L);
 
-        // 2. Плавное снижение риска для честных игроков каждые 20 сек + проверка очереди 1-часовых банов
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -135,7 +140,7 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
 
                     Player target = Bukkit.getPlayer(pb.uuid);
                     if (reqOnline && (target == null || !target.isOnline())) {
-                        continue; // Ждём пока зайдёт в сеть
+                        continue;
                     }
 
                     it.remove();
@@ -184,7 +189,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         }
     }
 
-    // БОЕВОЙ НЕЙРО-АНАЛИЗ (KillAura, MultiAura, SnapAim, Reach, Criticals)
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCombat(EntityDamageByEntityEvent e) {
         if (!(e.getDamager() instanceof Player p) || !(e.getEntity() instanceof LivingEntity target)) return;
@@ -193,7 +197,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         NeuralProfile np = getProfile(p.getUniqueId());
         long now = System.currentTimeMillis();
 
-        // 1. MultiAura
         if (np.lastHitTarget != null && !np.lastHitTarget.equals(target.getUniqueId()) && (now - np.lastHitTime) < 60L) {
             e.setCancelled(true);
             feedNeural(p, "MultiAura", "Переключение цели за " + (now - np.lastHitTime) + "мс", 25, false);
@@ -207,7 +210,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         Vector dir = eye.getDirection().normalize();
         BoundingBox box = target.getBoundingBox().expand(0.32 + pingBonus);
 
-        // 2. Reach
         if (getConfig().getBoolean("checks.reach.enabled", true)) {
             double maxReach = getConfig().getDouble("checks.reach.max-distance", 3.9) + pingBonus;
             if (p.isSprinting()) maxReach += 0.25;
@@ -224,7 +226,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
 
-        // 3. KillAura / HitBox RayTrace
         if (getConfig().getBoolean("checks.killaura.enabled", true)) {
             double maxReach = getConfig().getDouble("checks.reach.max-distance", 3.9) + pingBonus + 0.6;
             if (eye.distance(target.getLocation()) > 1.1 && box.rayTrace(eye.toVector(), dir, maxReach) == null) {
@@ -236,7 +237,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
 
-        // 4. Criticals
         if (p.getFallDistance() > 0.0f && p.getFallDistance() < 0.08f && !p.isInWater() && !p.isClimbing()) {
             Block under = p.getLocation().subtract(0, 0.1, 0).getBlock();
             if (!under.getType().isAir()) {
@@ -246,7 +246,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         }
     }
 
-    // НЕЙРО-АНАЛИЗ ДВИЖЕНИЯ И ГОЛОВЫ (SnapAim, Fly, SpeedHack, Jesus)
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent e) {
         Player p = e.getPlayer();
@@ -263,7 +262,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         Location to = e.getTo();
         if (to == null || from.getWorld() != to.getWorld()) return;
 
-        // Проверка резкого разворота головы (SnapAim) перед ударом
         float yawDiff = Math.abs(to.getYaw() - np.lastYaw);
         if (yawDiff > 180) yawDiff = 360 - yawDiff;
         np.lastYaw = to.getYaw();
@@ -283,7 +281,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         boolean inAir = below.getType().isAir() && !p.isClimbing() && !p.isInWater() && !p.isInLava();
         if (!inAir && dy == 0) np.lastSafeLoc = from.clone();
 
-        // Fly
         if (getConfig().getBoolean("checks.fly.enabled", true) && !p.hasPotionEffect(PotionEffectType.LEVITATION) && !p.hasPotionEffect(PotionEffectType.SLOW_FALLING) && p.getNoDamageTicks() <= 0) {
             if (inAir && dy >= -0.04) {
                 np.airTicks++;
@@ -296,7 +293,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
 
-        // SpeedHack
         if (getConfig().getBoolean("checks.speed.enabled", true) && horiz > 0.12 && p.getNoDamageTicks() <= 0) {
             double maxSpd = getConfig().getDouble("checks.speed.max-horizontal-speed", 0.82);
             if (p.hasPotionEffect(PotionEffectType.SPEED)) {
@@ -311,7 +307,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
 
-        // Jesus
         if (getConfig().getBoolean("checks.jesus.enabled", true)) {
             Block feet = to.getBlock();
             Block under = to.clone().subtract(0, 0.15, 0).getBlock();
@@ -320,14 +315,12 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
     }
-    // ИИ ИНВЕНТАРЯ (ChestStealer + InventoryMove)
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInvClick(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p) || isExempt(p)) return;
         NeuralProfile np = getProfile(p.getUniqueId());
         long now = System.currentTimeMillis();
 
-        // 1. InventoryMove
         if (getConfig().getBoolean("checks.inventorymove.enabled", true)) {
             if (p.isSprinting() || p.getVelocity().lengthSquared() > 0.12) {
                 e.setCancelled(true);
@@ -336,7 +329,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
 
-        // 2. ChestStealer (мгновенное забирание предметов из сундука)
         if (getConfig().getBoolean("checks.cheststealer.enabled", true)
                 && e.getClickedInventory() != null
                 && e.getClickedInventory().getType() != InventoryType.PLAYER
@@ -357,7 +349,6 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         }
     }
 
-    // ИИ ШАХТЫ (X-Ray поведенческий детектор без ложных банов за быструю кирку)
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent e) {
         Player p = e.getPlayer();
@@ -403,7 +394,7 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
     }
-    // ЯДРО НЕЙРОСЕТИ: НАКОПЛЕНИЕ РИСКА -> РЕПОРТ -> ОТЛОЖЕННЫЙ БАН ЧЕРЕЗ 1 ЧАС ПО СТАТЬЕ ПРАВИЛ
+
     private void feedNeural(Player p, String checkName, String details, int riskDelta, boolean setback) {
         UUID id = p.getUniqueId();
         NeuralProfile np = getProfile(id);
@@ -418,17 +409,14 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
         int threshold = getConfig().getInt("ai-punishment.risk-threshold", 100);
         long now = System.currentTimeMillis();
 
-        // Информируем модерацию при высоком риске (>= 60%) раз в 12 сек
         if (np.riskScore >= 60 && now - np.lastAlertTime >= 12_000L) {
             np.lastAlertTime = now;
             sendStaffAlert(p, checkName, details, np.riskScore, pendingBans.containsKey(id));
         }
 
-        // Если ИИ достиг 100% уверенности — отправляем репорт и ставим в очередь бана через 1 час
         if (np.riskScore >= threshold && !pendingBans.containsKey(id)) {
             np.riskScore = 0;
 
-            // Определяем главный детект игрока
             String topCheck = np.checkHits.entrySet().stream()
                     .max(Map.Entry.comparingByValue())
                     .map(Map.Entry::getKey)
@@ -439,12 +427,10 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             String duration = getConfig().getString("articles." + topCheck + ".duration", "14d");
             String reason = getConfig().getString("articles." + topCheck + ".reason", "Использование читов (" + topCheck + ")");
 
-            // 1. Отправляем репорт в MirTimePunish (/acreport)
             if (getConfig().getBoolean("link-mirtime-punish", true) && Bukkit.getPluginManager().isPluginEnabled("MirTimePunish")) {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "acreport " + p.getName() + " [AI 100%] " + topCheck + " (" + article + " — " + details + ")");
             }
 
-            // 2. Ставим отложенный бан через 60 минут (1 час), если никто из модераторов не отреагирует
             if (getConfig().getBoolean("ai-punishment.enabled", true)) {
                 long delayMins = Math.max(1, getConfig().getLong("ai-punishment.delay-minutes", 60));
                 long execAt = now + delayMins * 60_000L;
@@ -468,7 +454,7 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
     }
 
     private void executeDelayedBan(PendingBan pb) {
-        String cmd = getConfig().getString("ai-punishment.command-template", "tempban %player% %time% [MT-AI] Нарушение %article% (%reason%)")
+        String cmd = getConfig().getString("ai-punishment.command-template", "tempban %player% %time% [MT-AI] Нарушение %article% (%reason%) | Обжаловать бан: vk.ru/club241998844 или discord.gg/4c2ag4cwQU")
                 .replace("%player%", pb.playerName)
                 .replace("%time%", pb.duration)
                 .replace("%article%", pb.article)
@@ -495,16 +481,16 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
         }
     }
-
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         String prefix = getConfig().getString("prefix", "&#0055ff&l[MT-AI] &8» ");
-        if (args.length == 0) {
+        List<String> list = Arrays.asList(args);
+        if (list.isEmpty()) {
             sender.sendMessage(color(prefix + "&fMT-AC v4.0 NEURAL AI • В очереди на бан: &#00FF66" + pendingBans.size()));
             sender.sendMessage(color("&7Команды: &#00E5FF/mtac queue &8| &#00E5FF/mtac pardon <ник> &8| &#00E5FF/mtac reload"));
             return true;
         }
-        String sub = args.toLowerCase();
+        String sub = list.get(0).toLowerCase();
         if (sub.equals("reload")) {
             reloadConfig();
             sender.sendMessage(color(prefix + "&#00FF66Конфигурация MT-AC v4.0 NEURAL AI перезагружена!"));
@@ -523,8 +509,8 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
             }
             return true;
         }
-        if (sub.equals("pardon") && args.length >= 2) {
-            String targetName = args;
+        if (sub.equals("pardon") && list.size() >= 2) {
+            String targetName = list.get(1);
             UUID found = null;
             for (PendingBan pb : pendingBans.values()) {
                 if (pb.playerName.equalsIgnoreCase(targetName)) {
@@ -546,8 +532,9 @@ public class MirTimeAC extends JavaPlugin implements CommandExecutor, TabComplet
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
-        if (args.length == 1) return List.of("queue", "pardon", "reload");
-        if (args.length == 2 && args.equalsIgnoreCase("pardon")) {
+        List<String> list = Arrays.asList(args);
+        if (list.size() == 1) return List.of("queue", "pardon", "reload");
+        if (list.size() == 2 && list.get(0).equalsIgnoreCase("pardon")) {
             List<String> names = new ArrayList<>();
             for (PendingBan pb : pendingBans.values()) names.add(pb.playerName);
             return names;
