@@ -6,37 +6,37 @@
 #                                           
 #   Project: Mir Time | Author: Ars3nBar
 
-# Главный переключатель связки с плагином MirTimePunish:
-# true  - отправлять детекты напрямую во вкладку [MT-AC] в меню /reports
-# false - автономный режим (писать алерты только в чат модерации)
 link-mirtime-punish: true
-
 prefix: "&#0055ff&l[MT-AC] &8» "
 
+# Настройки автобана (выключен по умолчанию — античит шлёт репорты в MirTimePunish /acreport)
+auto-ban:
+  enabled: false
+  vl: 40
+  command: "tempban %player% 14d [MT-AC] Использование читов (%check%)"
+
+vl-to-report: 5
+
 checks:
+  fastbreak:
+    enabled: false
+    min-obsidian-ms: 450
   reach:
     enabled: true
     max-distance: 3.9
-    vl-to-report: 4
   killaura:
     enabled: true
     max-angle: 115.0
-    vl-to-report: 4
   autoclicker:
     enabled: true
-    max-cps: 19
-    vl-to-report: 3
+    max-cps: 20
   fly:
     enabled: true
-    max-air-ticks: 24
-    vl-to-report: 4
+    max-air-ticks: 26
   speed:
     enabled: true
-    max-horizontal-speed: 0.78
-    vl-to-report: 5
+    max-horizontal-speed: 0.82
   jesus:
     enabled: true
-    vl-to-report: 4
   nofall:
     enabled: true
-    vl-to-report: 3
