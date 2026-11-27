@@ -4,32 +4,106 @@
 #   | |  | | | |      | | | | | | | | |  __/
 #   |_|  |_|_|_|      |_| |_|_| |_| |_|\___|
 #                                           
-#   Project: Mir Time | Author: Ars3nBar
+#   Project: Mir Time | MT-AC v4.0 NEURAL AI
 
 link-mirtime-punish: true
-prefix: "&#0055ff&l[MT-AC] &8» "
+prefix: "&#0055ff&l[MT-AI] &8» "
 
-# Настройки автобана (выключен по умолчанию — античит шлёт репорты в MirTimePunish /acreport)
-auto-ban:
-  enabled: false
-  vl: 40
-  command: "tempban %player% 14d [MT-AC] Использование читов (%check%)"
+# Настройки отложенного ИИ-бана (если модерация не ответила на репорт)
+ai-punishment:
+  enabled: true
+  # Задержка перед авто-баном в минутах (60 мин = 1 час)
+  delay-minutes: 60
+  # Банить только когда игрок в сети (если вышел — забанит сразу при следующем входе)
+  require-online: true
+  # Порог риска ИИ (0 - 100%), после которого создаётся репорт и запускается таймер на 1 час
+  risk-threshold: 100
+  # Ссылки для обжалования бана (показываются на экране блокировки)
+  appeal-info: "Обжаловать бан (в течение 48ч): ВК vk.ru/club241998844 | Discord discord.gg/4c2ag4cwQU | ТГ @mirtime_minecraft"
+  command-template: "tempban %player% %time% [MT-AI] Нарушение %article% (%reason%) | Обжаловать бан: vk.ru/club241998844 или discord.gg/4c2ag4cwQU"
 
-vl-to-report: 5
+# Привязка детектов ИИ к точным статьям правил Mir-Time
+articles:
+  KillAura:
+    article: "п. 1.1"
+    duration: "14d"
+    reason: "Боевые читы / KillAura (AI)"
+  MultiAura:
+    article: "п. 1.1"
+    duration: "14d"
+    reason: "Боевые читы / MultiAura (AI)"
+  SnapAim:
+    article: "п. 1.1"
+    duration: "14d"
+    reason: "Резкая наводка / AimAssist (AI)"
+  Criticals:
+    article: "п. 1.1"
+    duration: "14d"
+    reason: "Пакетные криты / Criticals"
+  Reach:
+    article: "п. 1.4"
+    duration: "14d"
+    reason: "Увеличение дальности удара / Reach"
+  Fly:
+    article: "п. 1.2"
+    duration: "14d"
+    reason: "Полёт / Fly"
+  SpeedHack:
+    article: "п. 1.2"
+    duration: "14d"
+    reason: "Ускорение / SpeedHack"
+  Jesus:
+    article: "п. 1.2"
+    duration: "14d"
+    reason: "Ходьба по воде / Jesus"
+  Timer:
+    article: "п. 1.2"
+    duration: "14d"
+    reason: "Ускорение пакетов / Timer"
+  NoFall:
+    article: "п. 1.2"
+    duration: "14d"
+    reason: "Отключение урона от падения / NoFall"
+  XRayAI:
+    article: "п. 1.3"
+    duration: "10d"
+    reason: "Подозрительный поиск руд / X-Ray AI"
+  ChestStealer:
+    article: "п. 1.6"
+    duration: "3d"
+    reason: "Авто-лут сундуков / ChestStealer"
+  InventoryMove:
+    article: "п. 1.6"
+    duration: "3d"
+    reason: "Действия в инвентаре на бегу / InventoryMove"
+  Scaffold:
+    article: "п. 1.6"
+    duration: "3d"
+    reason: "Авто-застройка / Scaffold"
+  AutoClicker:
+    article: "п. 1.7"
+    duration: "3d"
+    reason: "Автокликер / Макросы (AI)"
 
 checks:
-  fastbreak:
-    enabled: false
-    min-obsidian-ms: 450
   reach:
     enabled: true
     max-distance: 3.9
   killaura:
     enabled: true
-    max-angle: 115.0
+  snap-aim:
+    enabled: true
+    max-yaw-delta: 145.0
   autoclicker:
     enabled: true
-    max-cps: 20
+    max-cps: 19
+    min-interval-stddev-ms: 3.2
+  cheststealer:
+    enabled: true
+    min-click-delay-ms: 32
+  xray-ai:
+    enabled: true
+    max-veins-per-3min: 6
   fly:
     enabled: true
     max-air-ticks: 26
@@ -40,3 +114,5 @@ checks:
     enabled: true
   nofall:
     enabled: true
+  fastbreak:
+    enabled: false
